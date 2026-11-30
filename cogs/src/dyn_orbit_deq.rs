@@ -7,21 +7,41 @@
  */
 
 //! Differential equations for orbital motion.  Only central body gravity
-//! models are currently incorporated (no 3rd body, SRP, drag, etc).
+//! models are currently incorporated (no 3rd body, SRP, drag, etc) along
+//! with an external control vector.
 //!
 //! # Author
 //!
 //! *  Kurt Motekew  2026/07/20  Initial
+
+use std::rc::Rc;
+use std::cell::RefCell;
 
 use nalgebra as na;
 
 use crate::mth_ode::Ode;
 use crate::dyn_gravity::Gravity;
 
+/// Accelerations acting on the body
+pub struct OrbitControl {
+    pub f: na::Vector3::<f64>,
+    pub t: na::Vector3::<f64>,
+}
+
+impl Default for OrbitControl {
+    fn default() -> Self {
+        Self {
+            f: na::Vector3::<f64>::zeros(),
+            t: na::Vector3::<f64>::zeros(),
+        }
+    }
+}
+
 /// Contains the model of the equations of motion (EOM)
 pub struct OrbitDeq {
     /// Central gravity model
     grav: Box<dyn Gravity>,
+    control: Rc<RefCell<OrbitControl>>,
 }
 
 impl OrbitDeq {
@@ -35,8 +55,14 @@ impl OrbitDeq {
     ///
     /// * Struct capable of satisfying Ode trait
     ///
-    pub fn new(grav: Box<dyn Gravity>) -> Self {
-        Self { grav }
+    pub fn new(
+        grav: Box<dyn Gravity>,
+        control: &Rc<RefCell<OrbitControl>>
+    ) -> Self {
+        Self {
+            grav,
+            control: control.clone(),
+        }
     }
 }
 
@@ -60,7 +86,14 @@ impl Ode<6> for OrbitDeq {
         pv: &na::SMatrix<f64, 6, 1>,
     ) -> na::SMatrix<f64, 6, 1> {
         let acc = self.grav.gravt(&pv.fixed_view::<3, 1>(0, 0).into());
-        let va = na::matrix![pv[3] ; pv[4] ; pv[5] ; acc[0] ; acc[1] ; acc[2]];
+        let cnt = self.control.borrow();
+        let va = na::matrix![
+            pv[3] ;
+            pv[4] ;
+            pv[5] ;
+            acc[0] + cnt.f[0] ;
+            acc[1] + cnt.f[1];
+            acc[2] + cnt.f[2]];
         va
     }
 }

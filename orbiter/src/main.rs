@@ -10,6 +10,9 @@ use std::env;
 use std::fs;
 use std::process;
 
+use std::rc::Rc;
+use std::cell::RefCell;
+
 use kiss3d::prelude::*;
 
 use nalgebra as na;
@@ -29,6 +32,7 @@ use orbiter::add_earth;
 use orbiter::update_earth;
 use orbiter::update_sparky;
 use orbiter::attitude_string;
+use orbiter::dynamics_on_event_handler;
 use orbiter::dynamics_off_event_handler;
 
 use orbiter::orbiter_6dof::Orbiter6Dof;
@@ -43,6 +47,7 @@ use cogs::gds_ground_point::GeodeticElement;
 use cogs::gds_ground_point::GroundPoint;
 use cogs::mth_quaternion::Quaternion;
 
+use cogs::dyn_orbit_deq::OrbitControl;
 use cogs::dyn_orbit_deq::OrbitDeq;
 use cogs::dyn_orbit_rk4::OrbitRk4;
 
@@ -70,7 +75,7 @@ async fn main() {
         config.gravity_model,
     );
 
-    let translation = orbiter_properties(&config);
+    let (mut translation, mut rotation) = orbiter_properties(&config);
 
     // Integration step size, sec to TU
     let dt = config.dt*tu_per_sec;
@@ -116,9 +121,10 @@ async fn main() {
     }
     println!("Reference Point:\n  {}", rp);
 
+    let control = Rc::new(RefCell::new(OrbitControl::default()));
     let gmodel_type = gravity_model_type(&config.gravity_model.as_str())
         .expect(&("Config File Error:  ".to_owned() + &config.gravity_model));
-    let eom = OrbitDeq::new(gravity_model(gmodel_type));
+    let eom = OrbitDeq::new(gravity_model(gmodel_type), &control);
     let tmt0 = 0.0;
     let orbit = Box::new(OrbitRk4::new(eom, dt, tmt0, kep_oe.cartesian()));
     let mut orbit = Orbiter6Dof::new(orbit);
@@ -237,6 +243,14 @@ async fn main() {
                         &txt, Vec2::new(0.0, 20.0), 20.0, &font, WHITE);
                 }
                 continue;
+            } else {
+                dynamics_on_event_handler(
+                    &mut window.events(),
+                    &mut translation,
+                    &mut rotation,
+                );
+                let mut cnt = control.borrow_mut();
+                cnt.f[2] = translation.stepper_accel();
             }
 
             // Get time since epoch and convert to simulation time
@@ -355,6 +369,13 @@ async fn main() {
                 kep_oe_txt.orbital_element(KeplerianElement::W)*DEG_PER_RAD,
                 kep_oe_txt.orbital_element(KeplerianElement::V)*DEG_PER_RAD);
             window.draw_text(&txt, Vec2::new(0.0, yloc), dy, &font, WHITE);
+            // Thrust
+            yloc += dy;
+            {
+                let cnt = control.borrow();
+                let txt = format!("ddotZ_b_i_b: {:>1.6} DU/TU^2", cnt.f[2]);
+                window.draw_text(&txt, Vec2::new(0.0, yloc), dy, &font, WHITE);
+            }
         }
     }
 }

@@ -20,17 +20,18 @@ use nalgebra as na;
 use serde::Deserialize;
 use std::path::Path;
 
-use cogs::utl_const;
 use cogs::phy_const;
 use cogs::dyn_gravity::Gravity;
 use cogs::dyn_two_body_gravity::TwoBodyGravity;
 use cogs::dyn_j2_gravity::J2Gravity;
 use cogs::mth_quaternion::Quaternion;
 
+use crate::rotation::Rotation;
 use crate::translation::Translation;
 
 pub mod orbiter_3dof;
 pub mod orbiter_6dof;
+pub mod rotation;
 pub mod translation;
 
 /// Configuration structs, in progress
@@ -76,8 +77,8 @@ pub struct OrbitDef {
 
 #[derive(Deserialize)]
 pub struct Structure {
-    /// lbs
-    pub weight: f64,
+    /// kilograms
+    pub mass_kg: f64,
 //    pub ixx: f64,
 //    pub iyy: f64,
 //    pub izz: f64,
@@ -88,8 +89,8 @@ pub struct Structure {
 
 #[derive(Deserialize)]
 pub struct Propulsion {
-    /// lbs
-    pub thrust: f64,
+    /// Newtons
+    pub thrust_n: f64,
 }
 
 /// Available gravity models
@@ -98,14 +99,14 @@ pub enum GravityModelType {
     J2,
 }
 
-pub fn orbiter_properties(cfg: &OrbiterConfig) -> Translation {
-    let thrust = utl_const::N_PER_LBF*cfg.propulsion.thrust;
-    Translation::new(
-        utl_const::KG_PER_LB*cfg.structure.weight,
-        thrust,
-        thrust/100.0,
-        0.0
-    )
+pub fn orbiter_properties(cfg: &OrbiterConfig) -> (Translation, Rotation) {
+    (Translation::new(
+        cfg.structure.mass_kg,
+        cfg.propulsion.thrust_n,
+        cfg.propulsion.thrust_n/10.0,
+        0.0,
+     ),
+     Rotation::default())
 }
 
 /// Returns the appropriate gravity model type given an string
@@ -552,6 +553,48 @@ pub fn dynamics_event_handler(events: &mut EventManager) -> na::Vector3::<f64> {
         }
     }
     dtq
+}
+
+/// Handles keyboard events for the case where are dynamics are on
+///
+/// # Keyboard Inputs
+///
+/// * Up/Down  Thrust
+///
+/// # Arguments
+///
+/// * events  EventManager from which events will be matched and consumed
+/// * sparky  Node for which to update inertial to body rotation
+/// * q_i2b   Current inertial to body reference frame transformation
+///
+/// # Return
+///
+/// * Updated inertial to body reference frame transformation
+///
+pub fn dynamics_on_event_handler(
+    events: &mut EventManager,
+    translation: &mut Translation,
+    rotation: &mut Rotation,
+) {
+    for event in events.iter() {
+        match event.value {
+            WindowEvent::Key(button, Action::Press, _) => {
+                // Take current attitude and apply delta
+                if button == Key::Up {
+                    translation.increment_thrust();
+                } else if button == Key::Down {
+                    translation.decrement_thrust();
+                } else if button == Key::Left {
+                    translation.zero_thrust();
+                } else if button == Key::Right {
+                    translation.zero_thrust();
+                }
+                //event.inhibited = true
+                // override default keyboard handler
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Handles keyboard events for the case where are dynamics are turned off

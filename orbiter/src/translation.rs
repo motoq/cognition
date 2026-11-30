@@ -11,6 +11,8 @@
 //! on simple minimum and maximum limits.  Mass is not depleted with
 //! thrusting.
 
+use cogs::phy_const;
+
 /// Mass and thrust parameters needed to generate acceleration.  Acceleration
 /// based on the current thrust level or a desired thrust level (limited to
 /// max_thrust return values) can be requested.
@@ -89,18 +91,28 @@ impl Translation {
 impl Translation {
     /// # Return
     ///
-    /// * Acceleration based on mass and current thrust level, N
+    /// * Acceleration based on mass and current thrust level, DU/TU^2
     ///
     pub fn stepper_accel(&mut self) -> f64 {
-        self.thrust/self.mass
+        let sptu = phy_const::sec_per_tu();
+        phy_const::DU_PER_M*sptu*sptu*self.thrust/self.mass
     }
 
+    /// # Input
+    ///
+    /// * thrust  Desired thrust, N
+    ///
     /// # Return
     ///
-    /// * Acceleration based on mass and requested thrust level, N,
+    /// * Acceleration based on mass and requested thrust level, DU/TU^2
     ///   with thrust bound by the maximum thrust level.
     ///
     pub fn clamped_accel(&mut self, thrust: f64) -> f64 {
-        thrust.clamp(0.0, self.max_thrust)/self.mass
+        let sptu = phy_const::sec_per_tu();
+        phy_const::DU_PER_M
+            *sptu
+            *sptu
+            *thrust.clamp(0.0, self.max_thrust)
+            /self.mass
     }
 }

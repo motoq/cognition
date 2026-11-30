@@ -9,6 +9,8 @@ pub const GM: f64 = 1.0;
 /// Gravitational scale factor = 1 DU
 pub const DU: f64 = 1.0;
 
+pub const ONE_G: f64 = GM/(DU*DU);
+
 /// Ellipsoid radius, GRS80/WGS 84, km
 pub const KM_PER_ER: f64 = 6378.1370;
 pub const M_PER_ER: f64 = 1000.0*KM_PER_ER;
