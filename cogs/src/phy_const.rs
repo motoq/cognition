@@ -6,8 +6,10 @@
 
 /// Gravitational parameter = 1 DU^3/TU^2 
 pub const GM: f64 = 1.0;
-/// Gravitational scale factor = 1 DU
+/// Gravitational scale factor = 1 DU (distance unit)
 pub const DU: f64 = 1.0;
+/// Mass unit (normalization of object by its mass)
+pub const MU: f64 = 1.0;
 
 pub const ONE_G: f64 = GM/(DU*DU);
 

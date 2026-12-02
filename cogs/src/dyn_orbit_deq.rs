@@ -42,6 +42,7 @@ pub struct OrbitDeq {
     /// Central gravity model
     grav: Box<dyn Gravity>,
     control: Rc<RefCell<OrbitControl>>,
+    mass_inv: f64,
 }
 
 impl OrbitDeq {
@@ -57,11 +58,13 @@ impl OrbitDeq {
     ///
     pub fn new(
         grav: Box<dyn Gravity>,
-        control: &Rc<RefCell<OrbitControl>>
+        control: &Rc<RefCell<OrbitControl>>,
+        mass: f64,
     ) -> Self {
         Self {
             grav,
             control: control.clone(),
+            mass_inv: 1.0/mass,
         }
     }
 }
@@ -91,9 +94,9 @@ impl Ode<6> for OrbitDeq {
             pv[3] ;
             pv[4] ;
             pv[5] ;
-            acc[0] + cnt.f[0] ;
-            acc[1] + cnt.f[1];
-            acc[2] + cnt.f[2]];
+            acc[0] + self.mass_inv*cnt.f[0] ;
+            acc[1] + self.mass_inv*cnt.f[1] ;
+            acc[2] + self.mass_inv*cnt.f[2]];
         va
     }
 }

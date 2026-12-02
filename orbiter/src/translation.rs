@@ -6,14 +6,13 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/.
  */
 
-//! Handles bookeeping of translational motion performance characteristics
-//! for a platform with a single simple thruster.  Force modeling is based
-//! on simple minimum and maximum limits.  Mass is not depleted with
-//! thrusting.
+//! Handles bookeeping of manually applied translational motion propulsion
+//! forces for a platform with a single simple thruster.  Force modeling is
+//! based on simple minimum and maximum limits.
 
 use cogs::phy_const;
 
-/// Mass and thrust parameters needed to generate acceleration.  Acceleration
+/// Mass and thrust parameters needed to generate acceleration.  Force
 /// based on the current thrust level or a desired thrust level (limited to
 /// max_thrust return values) can be requested.
 ///
@@ -91,9 +90,18 @@ impl Translation {
 impl Translation {
     /// # Return
     ///
-    /// * Acceleration based on mass and current thrust level, DU/TU^2
+    /// * The number of kg per mass unit, MU.  This is the normalizing
+    ///   mass, also equal to the mass of the platform, kg
     ///
-    pub fn stepper_accel(&mut self) -> f64 {
+    pub fn kg_per_mu(&mut self) -> f64 {
+        self.mass
+    }
+
+    /// # Return
+    ///
+    /// * Thrust, MU*DU/TU^2
+    ///
+    pub fn stepper_thrust(&mut self) -> f64 {
         let sptu = phy_const::sec_per_tu();
         phy_const::DU_PER_M*sptu*sptu*self.thrust/self.mass
     }
@@ -104,10 +112,10 @@ impl Translation {
     ///
     /// # Return
     ///
-    /// * Acceleration based on mass and requested thrust level, DU/TU^2
-    ///   with thrust bound by the maximum thrust level.
+    /// * Thrust based requested thrust level limited to maximum
+    ///   allowable, DU/TU^2
     ///
-    pub fn clamped_accel(&mut self, thrust: f64) -> f64 {
+    pub fn clamped_thrust(&mut self, thrust: f64) -> f64 {
         let sptu = phy_const::sec_per_tu();
         phy_const::DU_PER_M
             *sptu

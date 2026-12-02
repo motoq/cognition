@@ -121,10 +121,16 @@ async fn main() {
     }
     println!("Reference Point:\n  {}", rp);
 
+      // Controls are force and torque in terms of DU, TU, and MU
+      // (Canonical units for length and time, and normalized mass units)
     let control = Rc::new(RefCell::new(OrbitControl::default()));
     let gmodel_type = gravity_model_type(&config.gravity_model.as_str())
         .expect(&("Config File Error:  ".to_owned() + &config.gravity_model));
-    let eom = OrbitDeq::new(gravity_model(gmodel_type), &control);
+    let eom = OrbitDeq::new(
+        gravity_model(gmodel_type),
+        &control,
+        phy_const::MU,
+    );
     let tmt0 = 0.0;
     let orbit = Box::new(OrbitRk4::new(eom, dt, tmt0, kep_oe.cartesian()));
     let mut orbit = Orbiter6Dof::new(orbit);
@@ -250,7 +256,7 @@ async fn main() {
                     &mut rotation,
                 );
                 let mut cnt = control.borrow_mut();
-                cnt.f[2] = translation.stepper_accel();
+                cnt.f[2] = translation.stepper_thrust();
             }
 
             // Get time since epoch and convert to simulation time
@@ -373,7 +379,7 @@ async fn main() {
             yloc += dy;
             {
                 let cnt = control.borrow();
-                let txt = format!("ddotZ_b_i_b: {:>1.6} DU/TU^2", cnt.f[2]);
+                let txt = format!("Thrust: {:>1.6} MU*DU/TU^2", cnt.f[2]);
                 window.draw_text(&txt, Vec2::new(0.0, yloc), dy, &font, WHITE);
             }
         }
