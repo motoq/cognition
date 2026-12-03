@@ -58,17 +58,34 @@ async fn main() {
     let sec_per_tu: f64 = phy_const::sec_per_tu();
     let tu_per_sec = 1.0/sec_per_tu;
 
+    // If an argument is supplied, it is expected to be a valid
+    // config file, otherwise, Sparky will display in static mode
     let args: Vec<String> = env::args().collect();
     println!("{} Arguments", args.len());
-    if args.len() != 2 {
+    if args.len() > 2 {
         println!("Correct use is: {} {}", &args[0], "<config_file>"); 
+        println!("Omitting the config_file invokes static mode");
         process::exit(0);
     }
+    // Dynamic or static mode
+    let config: OrbiterConfig = if args.len() == 2 {
+        let config = fs::read_to_string(&args[1])
+            .expect(&("Error reading ".to_owned() + &args[1]));
+        toml::from_str(&config).unwrap()
+    } else {
+        let mut config = OrbiterConfig::default();
+        // Static mode requires minimal defaults
+        config.name = "Sparky".to_string();
+        config.dynamic = false;
+        config.text_refresh = 0.5;
+        config.model_scale = 1;
+        // Gravity model not used but will be created,
+        // so must be populated with a valid option
+        config.gravity_model = "two_body".to_string();
+        config
+    };
 
-    let config = fs::read_to_string(&args[1])
-        .expect(&("Error reading ".to_owned() + &args[1]));
-
-    let config: OrbiterConfig = toml::from_str(&config).unwrap();
+    // Initial config
     println!("Flying {} in dynamic = {} mode with gravity model {}.",
         config.name,
         config.dynamic,

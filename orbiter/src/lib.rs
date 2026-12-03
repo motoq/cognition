@@ -35,7 +35,7 @@ pub mod rotation;
 pub mod translation;
 
 /// Configuration structs, in progress
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct OrbiterConfig {
     pub name: String,
     pub dynamic: bool,
@@ -59,7 +59,7 @@ pub struct OrbiterConfig {
     pub propulsion: Propulsion,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct OrbitDef {
     /// DU
     pub semimajor_axis: f64,
@@ -75,7 +75,7 @@ pub struct OrbitDef {
     pub true_anomaly: f64,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Structure {
     /// kilograms
     pub mass_kg: f64,
@@ -87,7 +87,7 @@ pub struct Structure {
 //    pub iyz: f64,
 }
 
-#[derive(Deserialize)]
+#[derive(Default, Deserialize)]
 pub struct Propulsion {
     /// Newtons
     pub thrust_n: f64,
