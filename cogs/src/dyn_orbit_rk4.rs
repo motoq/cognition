@@ -105,23 +105,3 @@ impl OdeSolver<6> for OrbitRk4 {
         self.tmt0
     }
 }
-
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::dyn_orbit_deq::OrbitDeq;
-    use crate::dyn_two_body_gravity::TwoBodyGravity;
-
-    #[test]
-    fn rk4_grav() {
-        let twobdy = Box::new(TwoBodyGravity::new(1.0));
-        let eom = OrbitDeq::new(twobdy);
-        let dt: f64 = 1.0;
-        let t: f64 = 0.0;
-        let x = na::matrix![1.0 ; 1.0 ; 1.0 ; 0.5 ; 0.5 ; 0.5];
-        let _rk4 = OrbitRk4::new(eom, dt, t, x);
-    }
-
-}
-

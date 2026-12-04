@@ -23,12 +23,12 @@ use crate::mth_ode::Ode;
 use crate::dyn_gravity::Gravity;
 
 /// Accelerations acting on the body
-pub struct OrbitControl {
+pub struct OrbiterControl {
     pub f: na::Vector3::<f64>,
     pub t: na::Vector3::<f64>,
 }
 
-impl Default for OrbitControl {
+impl Default for OrbiterControl {
     fn default() -> Self {
         Self {
             f: na::Vector3::<f64>::zeros(),
@@ -38,14 +38,14 @@ impl Default for OrbitControl {
 }
 
 /// Contains the model of the equations of motion (EOM)
-pub struct OrbitDeq {
+pub struct OrbiterDeq {
     /// Central gravity model
     grav: Box<dyn Gravity>,
-    control: Rc<RefCell<OrbitControl>>,
+    control: Rc<RefCell<OrbiterControl>>,
     mass_inv: f64,
 }
 
-impl OrbitDeq {
+impl OrbiterDeq {
     /// Initialize EOM with a central body gravity model
     ///
     /// # Argument
@@ -58,7 +58,7 @@ impl OrbitDeq {
     ///
     pub fn new(
         grav: Box<dyn Gravity>,
-        control: &Rc<RefCell<OrbitControl>>,
+        control: &Rc<RefCell<OrbiterControl>>,
         mass: f64,
     ) -> Self {
         Self {
@@ -69,7 +69,7 @@ impl OrbitDeq {
     }
 }
 
-impl Ode<6> for OrbitDeq {
+impl Ode<6> for OrbiterDeq {
     /// Given a state vector, return the time derivative
     ///
     /// # Arguments

@@ -47,9 +47,9 @@ use cogs::gds_ground_point::GeodeticElement;
 use cogs::gds_ground_point::GroundPoint;
 use cogs::mth_quaternion::Quaternion;
 
-use cogs::dyn_orbit_deq::OrbitControl;
-use cogs::dyn_orbit_deq::OrbitDeq;
-use cogs::dyn_orbit_rk4::OrbitRk4;
+use cogs::dyn_orbiter_deq::OrbiterControl;
+use cogs::dyn_orbiter_deq::OrbiterDeq;
+use cogs::dyn_orbiter_rk4::OrbiterRk4;
 
 
 #[kiss3d::main]
@@ -140,16 +140,16 @@ async fn main() {
 
       // Controls are force and torque in terms of DU, TU, and MU
       // (Canonical units for length and time, and normalized mass units)
-    let control = Rc::new(RefCell::new(OrbitControl::default()));
+    let control = Rc::new(RefCell::new(OrbiterControl::default()));
     let gmodel_type = gravity_model_type(&config.gravity_model.as_str())
         .expect(&("Config File Error:  ".to_owned() + &config.gravity_model));
-    let eom = OrbitDeq::new(
+    let eom = OrbiterDeq::new(
         gravity_model(gmodel_type),
         &control,
         phy_const::MU,
     );
     let tmt0 = 0.0;
-    let orbit = Box::new(OrbitRk4::new(eom, dt, tmt0, kep_oe.cartesian()));
+    let orbit = Box::new(OrbiterRk4::new(eom, dt, tmt0, kep_oe.cartesian()));
     let mut orbit = Orbiter6Dof::new(orbit);
 
     // GX related - define as f32

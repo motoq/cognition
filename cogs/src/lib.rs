@@ -29,7 +29,9 @@ pub mod dyn_gravity;
 pub mod dyn_j2_gravity;
 pub mod dyn_keplerian;
 pub mod dyn_orbit_deq;
+pub mod dyn_orbiter_deq;
 pub mod dyn_orbit_rk4;
+pub mod dyn_orbiter_rk4;
 pub mod dyn_two_body_gravity;
 
 pub mod oblate_spheroid;

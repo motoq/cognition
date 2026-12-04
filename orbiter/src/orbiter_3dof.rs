@@ -7,32 +7,50 @@
  */
 
 //! 3DOF system supporting integration of EOM to determine translational
-//! motion.  Left as a functional but "stub" struct at this point with
-//! a hard coded integrator (see Orbiter6Dof for developed version)
+//! rotational motion.
 
 use nalgebra as na;
 
-use cogs::dyn_orbit_deq::OrbitDeq;
-use cogs::dyn_orbit_rk4::OrbitRk4;
 use cogs::mth_ode_solver::OdeSolver;
 
+/// Position and velocity based on force model determined by the
+/// supplied OdeSolver.
+///
+/// #Author
+///
+/// Kurt Motekew  2026/12/03  Based on Orbit6Dof before expanding to have
+///                           rotational dynamics.
+///
 pub struct Orbiter3Dof {
-    orbit: OrbitRk4,
+    orbit: Box<dyn OdeSolver<6>>,
 }
 
+/// Constructor
 impl Orbiter3Dof {
-    pub fn new(
-        eom: OrbitDeq,
-        dt: f64,
-        tmt0: f64,
-        pv: na::SMatrix<f64, 6, 1>,
-    ) -> Self {
-        let orbit = OrbitRk4::new(eom, dt, tmt0, pv);
+    /// # Argument
+    ///
+    /// * orbit  Equations of motion within a solver used to propagate
+    ///          translational motion
+    ///
+    pub fn new(orbit: Box<dyn OdeSolver<6>>) -> Self {
         Self { orbit }
     }
 }
 
+/// Orbit propagation - mutates structure
 impl Orbiter3Dof {
+    /// Propagate by time increment
+    ///
+    /// # Arguments
+    ///
+    /// * dt  Time increment to propagate
+    /// * pv  Propagated position and velocity vector, units consistend
+    ///       with initializing EOM.
+    ///
+    /// # Return
+    ///
+    /// * Updated time
+    ///
     pub fn propagate(
         &mut self,
         dt: f64,
