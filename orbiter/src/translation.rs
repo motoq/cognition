@@ -97,6 +97,9 @@ impl Translation {
         self.mass
     }
 
+    /// Returns the internal thrust level maintained by the
+    /// increment_thrust and decrement_thrust methods.
+    ///
     /// # Return
     ///
     /// * Thrust, MU*DU/TU^2
@@ -106,6 +109,10 @@ impl Translation {
         phy_const::DU_PER_M*sptu*sptu*self.thrust/self.mass
     }
 
+    /// Returns the input thrust level limited to the range of
+    /// zero and the maximum allowable thrust.  Inputs and outputs
+    /// are computational units of DU and TU.
+    ///
     /// # Input
     ///
     /// * thrust  Desired thrust, N
@@ -117,10 +124,11 @@ impl Translation {
     ///
     pub fn clamped_thrust(&mut self, thrust: f64) -> f64 {
         let sptu = phy_const::sec_per_tu();
-        phy_const::DU_PER_M
+        let max_thrust = self.max_thrust
+            *phy_const::DU_PER_M
             *sptu
             *sptu
-            *thrust.clamp(0.0, self.max_thrust)
-            /self.mass
+            /self.mass;
+            thrust.clamp(0.0, max_thrust)
     }
 }

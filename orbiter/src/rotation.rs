@@ -8,6 +8,8 @@
 
 //! Handles bookeeping of rotational motion performance characteristics
 
+use nalgebra as na;
+
 /// Inertia and torque parameters needed to generate angular acceleration.
 ///
 /// # Author
@@ -17,66 +19,68 @@
 pub struct Rotation {
     /// kilograms
     mass: f64,
-    /// Newtons
-    max_thrust: f64,
-    /// Amount by which to increment or decrement current thrust level, Newtons
-    delta_thrust: f64,
-    /// Current thrust tracked by this struct, Newtons
-    thrust: f64,
+    /// Newton meter
+    max_torque: f64,
+    /// Amount by which to increment or decrement current
+    /// torque level, Newton meter
+    delta_torque: f64,
+    /// Current torque tracked by this struct, Newton meter
+    torque: f64,
 }
 
 impl Default for Rotation {
-    /// The default is a platform of 1 km in mass with no thrusting capability.
+    /// The default is a platform of 1 km in mass with no
+    /// angular acceleration capability.
     fn default() -> Self {
         Self {
             mass: 1.0,
-            max_thrust: 0.0,
-            delta_thrust: 0.0,
-            thrust: 0.0,
+            max_torque: 0.0,
+            delta_torque: 0.0,
+            torque: 0.0,
         }
     }
 }
 
 impl Rotation {
-    /// Initialize with mass and thrust properties
+    /// Initialize with mass and torque properties
     ///
     /// # Arguments
     ///
     /// * mass          Mass, kg
-    /// * max_thrust    Maximum allowable thrust level, N
-    /// * delta_thrust  Thrust increment/decrement when stepping internal
-    ///                 thrust setting
-    /// * thrust        Initial thrust level
+    /// * max_torque    Maximum allowable torque level, N
+    /// * delta_torque  Thrust increment/decrement when stepping internal
+    ///                 torque setting
+    /// * torque        Initial torque level
     ///
     pub fn new(
         mass: f64,
-        max_thrust: f64,
-        delta_thrust: f64,
-        thrust: f64,
+        max_torque: f64,
+        delta_torque: f64,
+        torque: f64,
     ) -> Self {
-        Self { mass, max_thrust, delta_thrust, thrust }
+        Self { mass, max_torque, delta_torque, torque }
     }
 }
 
 /// Public mutable accessor methods
 impl Rotation {
-    /// Increase thrust by one delta, up to maximum allowable
+    /// Increase torque by one delta, up to maximum allowable
     ///
-    pub fn increment_thrust(&mut self) {
-        self.thrust =
-            (self.thrust + self.delta_thrust).clamp(0.0, self.max_thrust);
+    pub fn increment_torque(&mut self) {
+        self.torque =
+            (self.torque + self.delta_torque).clamp(0.0, self.max_torque);
     }
 
-    ///  Decrease thrust by one delta, no lower than 0
+    ///  Decrease torque by one delta, no lower than 0
     ///
-    pub fn decrement_thrust(&mut self) {
-        self.thrust =
-            (self.thrust - self.delta_thrust).clamp(0.0, self.max_thrust);
+    pub fn decrement_torque(&mut self) {
+        self.torque =
+            (self.torque - self.delta_torque).clamp(0.0, self.max_torque);
     }
 
-    /// Set thrust to zero
-    pub fn zero_thrust(&mut self) {
-        self.thrust = 0.0;
+    /// Set torque to zero
+    pub fn zero_torque(&mut self) {
+        self.torque = 0.0;
     }
 }
 
@@ -84,18 +88,18 @@ impl Rotation {
 impl Rotation {
     /// # Return
     ///
-    /// * Acceleration based on mass and current thrust level, N
+    /// * Acceleration based on mass and current torque level, N
     ///
     pub fn stepper_accel(&mut self) -> f64 {
-        self.thrust/self.mass
+        self.torque/self.mass
     }
 
     /// # Return
     ///
-    /// * Acceleration based on mass and requested thrust level, N,
-    ///   with thrust bound by the maximum thrust level.
+    /// * Acceleration based on mass and requested torque level, N,
+    ///   with torque bound by the maximum torque level.
     ///
-    pub fn clamped_accel(&mut self, thrust: f64) -> f64 {
-        thrust.clamp(0.0, self.max_thrust)/self.mass
+    pub fn clamped_accel(&mut self, torque: f64) -> f64 {
+        torque.clamp(0.0, self.max_torque)/self.mass
     }
 }
