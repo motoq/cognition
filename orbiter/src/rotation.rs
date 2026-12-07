@@ -10,11 +10,43 @@
 
 use nalgebra as na;
 
+use cogs::phy_const;
+
+const PER_NM: f64 = phy_const::DU_PER_M
+                   *phy_const::DU_PER_M
+                   *phy_const::SEC2_PER_TU2;
+
+/// Indexing to apply torques about body axes
+pub enum Torques {
+    /// Torque about x-axis (roll)
+    P,
+    /// Torque about y-axis (pitch)
+    Q,
+    /// Torque about z-axis (yaw)
+    R,
+}
+/// Internal mapping to control vector offset
+impl Torques {
+    fn offset(&self) -> usize {
+        match self {
+            Torques::P => 0,
+            Torques::Q => 1,
+            Torques::R => 2,
+        }
+    }
+}
+
 /// Inertia and torque parameters needed to generate angular acceleration.
+/// Torques per-axis are output based on the currently stored value or a
+/// requested torque (limited to max_torque per-axis) can be returned.
+/// Per-axis "square" thrust model is of course naive...  Internally,
+/// mass and thrust are stored in SI units but outputs are in computational
+/// units of DU, TU, and MU for compatibility with the external equations
+/// of motion.
 ///
 /// # Author
 ///
-/// Kurt Motekew  2026/11/30
+/// Kurt Motekew  2026/12/05
 ///
 pub struct Rotation {
     /// kilograms
@@ -25,7 +57,7 @@ pub struct Rotation {
     /// torque level, Newton meter
     delta_torque: f64,
     /// Current torque tracked by this struct, Newton meter
-    torque: f64,
+    torque: na::Vector3::<f64>,
 }
 
 impl Default for Rotation {
@@ -36,7 +68,7 @@ impl Default for Rotation {
             mass: 1.0,
             max_torque: 0.0,
             delta_torque: 0.0,
-            torque: 0.0,
+            torque: na::Vector3::<f64>::zeros(),
         }
     }
 }
@@ -56,7 +88,7 @@ impl Rotation {
         mass: f64,
         max_torque: f64,
         delta_torque: f64,
-        torque: f64,
+        torque: na::Vector3::<f64>,
     ) -> Self {
         Self { mass, max_torque, delta_torque, torque }
     }
@@ -66,21 +98,31 @@ impl Rotation {
 impl Rotation {
     /// Increase torque by one delta, up to maximum allowable
     ///
-    pub fn increment_torque(&mut self) {
-        self.torque =
-            (self.torque + self.delta_torque).clamp(0.0, self.max_torque);
+    /// # Argument
+    ///
+    /// * axis  Axis about which to adjust torque
+    ///
+    pub fn increment_torque(&mut self, axis: Torques) {
+        self.torque[axis.offset()] =
+            (self.torque[axis.offset()]
+             + self.delta_torque).clamp(0.0, self.max_torque);
     }
 
     ///  Decrease torque by one delta, no lower than 0
     ///
-    pub fn decrement_torque(&mut self) {
-        self.torque =
-            (self.torque - self.delta_torque).clamp(0.0, self.max_torque);
+    /// # Argument
+    ///
+    /// * axis  Axis about which to adjust torque
+    ///
+    pub fn decrement_torque(&mut self, axis: Torques) {
+        self.torque[axis.offset()] =
+            (self.torque[axis.offset()]
+             - self.delta_torque).clamp(0.0, self.max_torque);
     }
 
     /// Set torque to zero
     pub fn zero_torque(&mut self) {
-        self.torque = 0.0;
+        self.torque = na::Vector3::<f64>::zeros();
     }
 }
 
@@ -88,18 +130,41 @@ impl Rotation {
 impl Rotation {
     /// # Return
     ///
-    /// * Acceleration based on mass and current torque level, N
+    /// * The number of kg per mass unit, MU.  This is the normalizing
+    ///   mass, also equal to the mass of the platform, kg
     ///
-    pub fn stepper_accel(&mut self) -> f64 {
-        self.torque/self.mass
+    pub fn kg_per_mu(&mut self) -> f64 {
+        self.mass
     }
 
+    /// Return the internal torque level adjusted accessor methods
+    /// to this structure.
+    ///
     /// # Return
     ///
-    /// * Acceleration based on mass and requested torque level, N,
-    ///   with torque bound by the maximum torque level.
+    /// * Torque, MU*DU^2/TU^2
     ///
-    pub fn clamped_accel(&mut self, torque: f64) -> f64 {
-        torque.clamp(0.0, self.max_torque)/self.mass
+    pub fn stepper_torque(&mut self) ->  na::Vector3::<f64> {
+        PER_NM*self.torque/self.mass
+    }
+
+    /// Returns the input torque limited to the range of zero and the
+    /// maximum allowable torque about each axis.  Inputs and outputs
+    /// are in computational units.
+    ///
+    /// # Return
+    ///
+    /// * Torque based on requested level limited to maximum allowable,
+    ///   MU*DU^2/TU^2
+    ///
+    pub fn clamped_torque(
+        &mut self,
+        torque: &na::Vector3::<f64>
+    ) ->  na::Vector3::<f64> {
+        let mut ctorque: na::Vector3::<f64> = Default::default();
+        ctorque[0] = PER_NM*torque[0].clamp(0.0, self.max_torque)/self.mass;
+        ctorque[1] = PER_NM*torque[1].clamp(0.0, self.max_torque)/self.mass;
+        ctorque[2] = PER_NM*torque[2].clamp(0.0, self.max_torque)/self.mass;
+        ctorque
     }
 }

@@ -38,8 +38,10 @@ pub const RE: f64 = 1.0/ER_PER_DU;
 pub const WE_RAD_SEC: f64 = 7292115.0e-11;
 
 /// Definition of a Time Unit (TU)
+pub const SEC2_PER_TU2: f64 = KM_PER_DU*((KM_PER_DU*KM_PER_DU)/GM_KM3_SEC2);
+/// Returns the number of seconds per time unit
 pub fn sec_per_tu() -> f64 {
-    (KM_PER_DU*((KM_PER_DU*KM_PER_DU)/GM_KM3_SEC2)).sqrt()
+    SEC2_PER_TU2.sqrt()
 }
 
 /// Nominal mean angular velocity of earth w.r.t ECI, GRS80/WGS 84, rad/TU

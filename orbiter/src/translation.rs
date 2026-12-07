@@ -12,9 +12,13 @@
 
 use cogs::phy_const;
 
+const PER_N: f64 = phy_const::DU_PER_M*phy_const::SEC2_PER_TU2;
+
 /// Mass and thrust parameters needed to generate acceleration.  Force
-/// based on the current thrust level or a desired thrust level (limited to
-/// max_thrust return values) can be requested.
+/// based on the current thrust level or a requested thrust level (limited to
+/// max_thrust return values) can be returned.  Internally, mass and thrust
+/// are stored in SI units but outputs are in computational units of DU, TU,
+/// and MU for compatibility with the external equations of motion.
 ///
 /// # Author
 ///
@@ -67,14 +71,12 @@ impl Translation {
 /// Public mutable accessor methods
 impl Translation {
     /// Increase thrust by one delta, up to maximum allowable
-    ///
     pub fn increment_thrust(&mut self) {
         self.thrust =
             (self.thrust + self.delta_thrust).clamp(0.0, self.max_thrust);
     }
 
     ///  Decrease thrust by one delta, no lower than 0
-    ///
     pub fn decrement_thrust(&mut self) {
         self.thrust =
             (self.thrust - self.delta_thrust).clamp(0.0, self.max_thrust);
@@ -105,8 +107,7 @@ impl Translation {
     /// * Thrust, MU*DU/TU^2
     ///
     pub fn stepper_thrust(&mut self) -> f64 {
-        let sptu = phy_const::sec_per_tu();
-        phy_const::DU_PER_M*sptu*sptu*self.thrust/self.mass
+        PER_N*self.thrust/self.mass
     }
 
     /// Returns the input thrust level limited to the range of
@@ -120,15 +121,10 @@ impl Translation {
     /// # Return
     ///
     /// * Thrust based requested thrust level limited to maximum
-    ///   allowable, DU/TU^2
+    ///   allowable, MU*DU/TU^2
     ///
     pub fn clamped_thrust(&mut self, thrust: f64) -> f64 {
-        let sptu = phy_const::sec_per_tu();
-        let max_thrust = self.max_thrust
-            *phy_const::DU_PER_M
-            *sptu
-            *sptu
-            /self.mass;
-            thrust.clamp(0.0, max_thrust)
+        let max_thrust = PER_N*self.max_thrust/self.mass;
+        thrust.clamp(0.0, max_thrust)
     }
 }
