@@ -95,8 +95,22 @@ impl Translation {
     /// * The number of kg per mass unit, MU.  This is the normalizing
     ///   mass, also equal to the mass of the platform, kg
     ///
-    pub fn kg_per_mu(&mut self) -> f64 {
+    pub fn kg_per_mu(&self) -> f64 {
         self.mass
+    }
+
+    /// Convert computational thrust units of MU*DU/TU^2 to Newtons
+    ///
+    /// #Argument
+    ///
+    /// * thrust  Thrust, MU*DU/TU^2
+    ///
+    /// # Return
+    ///
+    /// * Input thrust converted to N
+    ///
+    pub fn to_newtons(&self, thrust: f64) -> f64 {
+        thrust*(self.mass/PER_N)
     }
 
     /// Returns the internal thrust level maintained by the
@@ -106,7 +120,7 @@ impl Translation {
     ///
     /// * Thrust, MU*DU/TU^2
     ///
-    pub fn stepper_thrust(&mut self) -> f64 {
+    pub fn stepper_thrust(&self) -> f64 {
         PER_N*self.thrust/self.mass
     }
 
@@ -123,7 +137,7 @@ impl Translation {
     /// * Thrust based requested thrust level limited to maximum
     ///   allowable, MU*DU/TU^2
     ///
-    pub fn clamped_thrust(&mut self, thrust: f64) -> f64 {
+    pub fn clamped_thrust(&self, thrust: f64) -> f64 {
         let max_thrust = PER_N*self.max_thrust/self.mass;
         thrust.clamp(0.0, max_thrust)
     }

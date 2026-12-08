@@ -133,8 +133,22 @@ impl Rotation {
     /// * The number of kg per mass unit, MU.  This is the normalizing
     ///   mass, also equal to the mass of the platform, kg
     ///
-    pub fn kg_per_mu(&mut self) -> f64 {
+    pub fn kg_per_mu(&self) -> f64 {
         self.mass
+    }
+
+    /// Convert computational torque units of MU*DU^2/TU^2 to Newton-meters
+    ///
+    /// #Argument
+    ///
+    /// * torque  Torque, MU*DU^2/TU^2
+    ///
+    /// # Return
+    ///
+    /// * Input torque converted to N-m
+    ///
+    pub fn to_newton_meterss(&self, torque: f64) -> f64 {
+        torque*(self.mass/PER_NM)
     }
 
     /// Return the internal torque level adjusted accessor methods
@@ -144,7 +158,7 @@ impl Rotation {
     ///
     /// * Torque, MU*DU^2/TU^2
     ///
-    pub fn stepper_torque(&mut self) ->  na::Vector3::<f64> {
+    pub fn stepper_torque(&self) ->  na::Vector3::<f64> {
         PER_NM*self.torque/self.mass
     }
 
@@ -158,7 +172,7 @@ impl Rotation {
     ///   MU*DU^2/TU^2
     ///
     pub fn clamped_torque(
-        &mut self,
+        &self,
         torque: &na::Vector3::<f64>
     ) ->  na::Vector3::<f64> {
         let mut ctorque: na::Vector3::<f64> = Default::default();

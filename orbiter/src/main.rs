@@ -396,7 +396,9 @@ async fn main() {
             yloc += dy;
             {
                 let cnt = control.borrow();
-                let txt = format!("Thrust: {:>1.6} MU*DU/TU^2", cnt.f[2]);
+                let txt = format!(
+                    "Thrust: {:>1.3} kN", 0.001*translation.to_newtons(cnt.f[2])
+                );
                 window.draw_text(&txt, Vec2::new(0.0, yloc), dy, &font, WHITE);
             }
         }
