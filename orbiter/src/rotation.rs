@@ -104,8 +104,8 @@ impl Rotation {
     ///
     pub fn increment_torque(&mut self, axis: Torques) {
         self.torque[axis.offset()] =
-            (self.torque[axis.offset()]
-             + self.delta_torque).clamp(0.0, self.max_torque);
+            (self.torque[axis.offset()] + self.delta_torque)
+            .clamp(-self.max_torque, self.max_torque);
     }
 
     ///  Decrease torque by one delta, no lower than 0
@@ -116,8 +116,8 @@ impl Rotation {
     ///
     pub fn decrement_torque(&mut self, axis: Torques) {
         self.torque[axis.offset()] =
-            (self.torque[axis.offset()]
-             - self.delta_torque).clamp(0.0, self.max_torque);
+            (self.torque[axis.offset()] - self.delta_torque)
+            .clamp(-self.max_torque, self.max_torque);
     }
 
     /// Set torque to zero
@@ -147,7 +147,7 @@ impl Rotation {
     ///
     /// * Input torque converted to N-m
     ///
-    pub fn to_newton_meterss(&self, torque: f64) -> f64 {
+    pub fn to_newton_meters(&self, torque: f64) -> f64 {
         torque*(self.mass/PER_NM)
     }
 
@@ -176,9 +176,9 @@ impl Rotation {
         torque: &na::Vector3::<f64>
     ) ->  na::Vector3::<f64> {
         let mut ctorque: na::Vector3::<f64> = Default::default();
-        ctorque[0] = PER_NM*torque[0].clamp(0.0, self.max_torque)/self.mass;
-        ctorque[1] = PER_NM*torque[1].clamp(0.0, self.max_torque)/self.mass;
-        ctorque[2] = PER_NM*torque[2].clamp(0.0, self.max_torque)/self.mass;
+        ctorque[0] = PER_NM*torque[0].clamp(-self.max_torque, self.max_torque)/self.mass;
+        ctorque[1] = PER_NM*torque[1].clamp(-self.max_torque, self.max_torque)/self.mass;
+        ctorque[2] = PER_NM*torque[2].clamp(-self.max_torque, self.max_torque)/self.mass;
         ctorque
     }
 }

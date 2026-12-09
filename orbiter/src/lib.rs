@@ -27,6 +27,7 @@ use cogs::dyn_j2_gravity::J2Gravity;
 use cogs::mth_quaternion::Quaternion;
 
 use crate::rotation::Rotation;
+use crate::rotation::Torques;
 use crate::translation::Translation;
 
 pub mod orbiter_3dof;
@@ -91,6 +92,7 @@ pub struct Structure {
 pub struct Propulsion {
     /// Newtons
     pub thrust_n: f64,
+    pub torque_nm: f64,
 }
 
 /// Available gravity models
@@ -106,7 +108,13 @@ pub fn orbiter_properties(cfg: &OrbiterConfig) -> (Translation, Rotation) {
         cfg.propulsion.thrust_n/10.0,
         0.0,
      ),
-     Rotation::default())
+     Rotation::new(
+        cfg.structure.mass_kg,
+        cfg.propulsion.torque_nm,
+        cfg.propulsion.torque_nm/10.0,
+        na::Vector3::<f64>::zeros(),
+     ),
+    )
 }
 
 /// Returns the appropriate gravity model type given an string
@@ -524,36 +532,6 @@ pub fn attitude_string(q: &Quaternion) -> String {
 ///
 /// * Increment in torque to apply
 ///
-pub fn dynamics_event_handler(events: &mut EventManager) -> na::Vector3::<f64> {
-    const DTQ: f64 = 1.0;
-
-    let mut dtq = na::Vector3::<f64>::zeros();
-
-    for event in events.iter() {
-        match event.value {
-            WindowEvent::Key(button, Action::Press, _) => {
-                // Take current attitude and apply delta
-                if button == Key::A {
-                    dtq[2] = DTQ;
-                } else if button == Key::G {
-                    dtq[2] = -DTQ;
-                } else if button == Key::E {
-                    dtq[1] = DTQ;
-                } else if button == Key::D {
-                    dtq[1] = -DTQ;
-                } else if button == Key::F {
-                    dtq[0] = DTQ;
-                } else if button == Key::S {
-                    dtq[0] = -DTQ;
-                }
-                //event.inhibited = true
-                // override default keyboard handler
-            }
-            _ => {}
-        }
-    }
-    dtq
-}
 
 /// Handles keyboard events for the case where are dynamics are on
 ///
@@ -588,6 +566,20 @@ pub fn dynamics_on_event_handler(
                     translation.zero_thrust();
                 } else if button == Key::Right {
                     translation.zero_thrust();
+                } else if button == Key::A {
+                    rotation.increment_torque(Torques::R);
+                } else if button == Key::G {
+                    rotation.decrement_torque(Torques::R);
+                } else if button == Key::E {
+                    rotation.increment_torque(Torques::Q);
+                } else if button == Key::D {
+                    rotation.decrement_torque(Torques::Q);
+                } else if button == Key::F {
+                    rotation.increment_torque(Torques::P);
+                } else if button == Key::S {
+                    rotation.decrement_torque(Torques::P);
+                } else if button == Key::Z {
+                    rotation.zero_torque();
                 }
                 //event.inhibited = true
                 // override default keyboard handler

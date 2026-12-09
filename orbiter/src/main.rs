@@ -274,6 +274,7 @@ async fn main() {
                 );
                 let mut cnt = control.borrow_mut();
                 cnt.f[2] = translation.stepper_thrust();
+                cnt.t = rotation.stepper_torque();
             }
 
             // Get time since epoch and convert to simulation time
@@ -398,6 +399,14 @@ async fn main() {
                 let cnt = control.borrow();
                 let txt = format!(
                     "Thrust: {:>1.3} kN", 0.001*translation.to_newtons(cnt.f[2])
+                );
+                window.draw_text(&txt, Vec2::new(0.0, yloc), dy, &font, WHITE);
+                yloc += dy;
+                let txt = format!(
+                    "Torque: ({:>1.3}, {:>1.3}, {:>1.3}) Nm",
+                    rotation.to_newton_meters(cnt.t[0]),
+                    rotation.to_newton_meters(cnt.t[1]),
+                    rotation.to_newton_meters(cnt.t[2]),
                 );
                 window.draw_text(&txt, Vec2::new(0.0, yloc), dy, &font, WHITE);
             }
