@@ -147,7 +147,8 @@ async fn main() {
         gravity_model(gmodel_type),
         &control,
         phy_const::MU,
-    );
+        rotation.inertia(),
+    ).expect("Could not invert inertia tensor");
     let tmt0 = 0.0;
     let orbit = Box::new(OrbiterRk4::new(eom, dt, tmt0, kep_oe.cartesian()));
     let mut orbit = Orbiter6Dof::new(orbit);

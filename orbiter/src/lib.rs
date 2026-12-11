@@ -80,12 +80,13 @@ pub struct OrbitDef {
 pub struct Structure {
     /// kilograms
     pub mass_kg: f64,
-//    pub ixx: f64,
-//    pub iyy: f64,
-//    pub izz: f64,
-//    pub ixy: f64,
-//    pub ixz: f64,
-//    pub iyz: f64,
+    /// kilogram-meter^2
+    pub ixx_kgm2: f64,
+    pub iyy_kgm2: f64,
+    pub izz_kgm2: f64,
+    pub ixy_kgm2: f64,
+    pub ixz_kgm2: f64,
+    pub iyz_kgm2: f64,
 }
 
 #[derive(Default, Deserialize)]
@@ -110,6 +111,15 @@ pub fn orbiter_properties(cfg: &OrbiterConfig) -> (Translation, Rotation) {
      ),
      Rotation::new(
         cfg.structure.mass_kg,
+        na::matrix![cfg.structure.ixx_kgm2,
+                    cfg.structure.ixy_kgm2,
+                    cfg.structure.ixz_kgm2;
+                    cfg.structure.ixy_kgm2,
+                    cfg.structure.iyy_kgm2,
+                    cfg.structure.iyz_kgm2;
+                    cfg.structure.ixz_kgm2,
+                    cfg.structure.iyz_kgm2,
+                    cfg.structure.izz_kgm2],
         cfg.propulsion.torque_nm,
         cfg.propulsion.torque_nm/10.0,
         na::Vector3::<f64>::zeros(),

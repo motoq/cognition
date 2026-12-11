@@ -43,6 +43,8 @@ pub struct OrbiterDeq {
     grav: Box<dyn Gravity>,
     control: Rc<RefCell<OrbiterControl>>,
     mass_inv: f64,
+    jmat: na::SMatrix<f64, 3, 3>,
+    jmat_inv: na::SMatrix<f64, 3, 3>,
 }
 
 impl OrbiterDeq {
@@ -60,12 +62,16 @@ impl OrbiterDeq {
         grav: Box<dyn Gravity>,
         control: &Rc<RefCell<OrbiterControl>>,
         mass: f64,
-    ) -> Self {
-        Self {
+        jmat: na::SMatrix<f64, 3, 3>,
+    ) -> Option<Self> {
+        let jmat_inv = jmat.try_inverse()?;
+        Some(Self {
             grav,
             control: control.clone(),
             mass_inv: 1.0/mass,
-        }
+            jmat: jmat,
+            jmat_inv: jmat_inv,
+        })
     }
 }
 

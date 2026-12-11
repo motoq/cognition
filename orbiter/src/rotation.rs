@@ -15,6 +15,7 @@ use cogs::phy_const;
 const PER_NM: f64 = phy_const::DU_PER_M
                    *phy_const::DU_PER_M
                    *phy_const::SEC2_PER_TU2;
+const PER_M2: f64 = phy_const::DU_PER_M*phy_const::DU_PER_M;
 
 /// Indexing to apply torques about body axes
 pub enum Torques {
@@ -51,6 +52,8 @@ impl Torques {
 pub struct Rotation {
     /// kilograms
     mass: f64,
+    /// Inertia, kg-m^2
+    jmat: na::SMatrix<f64, 3, 3>,
     /// Newton meter
     max_torque: f64,
     /// Amount by which to increment or decrement current
@@ -66,6 +69,7 @@ impl Default for Rotation {
     fn default() -> Self {
         Self {
             mass: 1.0,
+            jmat: na::SMatrix::<f64, 3, 3>::identity(),
             max_torque: 0.0,
             delta_torque: 0.0,
             torque: na::Vector3::<f64>::zeros(),
@@ -86,11 +90,12 @@ impl Rotation {
     ///
     pub fn new(
         mass: f64,
+        jmat: na::SMatrix<f64, 3, 3>,
         max_torque: f64,
         delta_torque: f64,
         torque: na::Vector3::<f64>,
     ) -> Self {
-        Self { mass, max_torque, delta_torque, torque }
+        Self { mass, jmat, max_torque, delta_torque, torque }
     }
 }
 
@@ -135,6 +140,10 @@ impl Rotation {
     ///
     pub fn kg_per_mu(&self) -> f64 {
         self.mass
+    }
+
+    pub fn inertia(&self) -> na::SMatrix<f64, 3, 3> {
+        PER_M2*self.jmat/self.mass
     }
 
     /// Convert computational torque units of MU*DU^2/TU^2 to Newton-meters

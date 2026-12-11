@@ -19,12 +19,12 @@ true_anomaly = 0.0
 
 [structure]
 mass_kg = 17690.0
-ixx = 33895.0
-iyy = 165681.0
-izz = 189543.0
-ixy = 0.0
-ixz = 2983.0
-iyz = 0.0
+ixx_kgm2 = 33895.0
+iyy_kgm2 = 165681.0
+izz_kgm2 = 189543.0
+ixy_kgm2 = 0.0
+ixz_kgm2 = 2983.0
+iyz_kgm2 = 0.0
 
 [propulsion]
 thrust_n = 160136.0
